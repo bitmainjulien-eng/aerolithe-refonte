@@ -26,12 +26,26 @@ export type AudienceTag =
 
 export type ServiceTier = 'location' | 'livraison' | 'animation3h' | 'animation5h';
 
+export type SupervisionType = 'dedicated' | 'shared' | 'autonomous';
+
+export interface StaffingEstimate {
+  minAnimators: number;
+  maxAnimators: number;
+  dedicatedCount: number;
+  sharedCount: number;
+  autonomousCount: number;
+  label: string;
+  explanation: string;
+}
+
 export interface Product {
   id: string;
   name: string;
   category: CategoryId;
   categories: string[];
   categoryLabel: string;
+  animationFamily: string;
+  supervisionType: SupervisionType;
   priceTTC: number; // 0 means "Sur devis"
   originalPriceTTC?: number;
   promoLabel?: string;
@@ -281,6 +295,162 @@ function inferEnvironment(cats: string[], name: string): 'Intérieur' | 'Extéri
   return 'Intérieur & Extérieur';
 }
 
+export const SUPERVISION_LABELS: Record<
+  SupervisionType,
+  { badge: string; shortDesc: string; colorClass: string }
+> = {
+  dedicated: {
+    badge: 'Animateur dédié requis',
+    shortDesc: 'Pilotage ou encadrement continu par 1 Maître du Jeu dédié.',
+    colorClass: 'bg-amber-100 text-amber-900 border-amber-200',
+  },
+  shared: {
+    badge: 'Mutualisable (1 anim. / 2-3 jeux)',
+    shortDesc: 'Si regroupées au même endroit, 1 seul animateur peut gérer 2 à 3 animations de ce type.',
+    colorClass: 'bg-cyan-50 text-cyan-800 border-cyan-200',
+  },
+  autonomous: {
+    badge: 'Autonome / Accès libre',
+    shortDesc: 'Fonctionne en autonomie (installation & briefing inclus, sans présence permanente obligatoire).',
+    colorClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  },
+};
+
+function inferAnimationFamily(cats: string[], name: string): string {
+  const n = name.toLowerCase();
+  if (n.includes('cabinephoto') || n.includes('selfie') || n.includes('borne photo') || n.includes('fond vert') || n.includes('fond noël')) return 'photobooth';
+  if (n.includes('livre') && n.includes('audio')) return 'livre-or-audio';
+  if (n.includes('minigolf') || n.includes('mini-golf') || n.includes('mini golf')) return 'minigolf';
+  if (n.includes('rodéo') || n.includes('rodeo') || n.includes('surf mécanique') || n.includes('renne mécanique') || n.includes('faucheuse')) return 'mecanique';
+  if (n.includes('aérospeed') || n.includes('aerospeed') || cats.includes('aerospeed')) return 'aerospeed';
+  if (n.includes('escape') || n.includes('valise explosive') || n.includes('bombe') || cats.includes('escape-games')) return 'escape-game';
+  if (n.includes('laser') || n.includes('bunker')) return 'laser-game';
+  if (n.includes('toboggan') || n.includes('ventre glisse')) return 'toboggan';
+  if (n.includes('mousse') || n.includes('foamtastik')) return 'mousse';
+  if (n.includes('bulles')) return 'bulles';
+  if (n.includes('kart') || n.includes('ezyroller') || n.includes('sbyke') || n.includes('quad') || n.includes('voitures à pédales') || cats.includes('roues')) return 'roues';
+  if (n.includes('barbe') || n.includes('popcorn') || n.includes('pop-corn') || n.includes('granit')) return 'gourmand';
+  if (n.includes('canard') || n.includes('pêche')) return 'peche-canards';
+  if (n.includes('manège') || n.includes('manege')) return 'manege';
+  if (n.includes('boule à neige')) return 'boule-neige';
+  if (n.includes('traineau') || n.includes('traîneau') || n.includes('père noël') || n.includes('parade')) return 'parade-noel';
+  if (n.includes('char musical')) return 'char-musical';
+  if (n.includes('baby-foot') || n.includes('babyfoot') || n.includes('subsoccer')) return 'foot-table';
+  if (n.includes('billard')) return 'billard';
+  if (n.includes('arcade')) return 'arcade';
+  if (n.includes('bois') || n.includes('cornhole') || n.includes('pichenette') || n.includes('punakaï')) return 'jeux-bois';
+  if (n.includes('petite enfance') || n.includes('parc château') || n.includes('lapin') || n.includes('mini bus')) return 'petite-enfance';
+  if (cats.includes('ateliers')) return 'atelier-creatif';
+  if (cats.includes('gonflables')) return 'chateau-gonflable';
+  if (cats.includes('vehicules')) return 'vehicule';
+  return `unique-${name.toLowerCase().slice(0, 20)}`;
+}
+
+function inferSupervisionType(cats: string[], name: string): SupervisionType {
+  const n = name.toLowerCase();
+  // Dedicated operator mandatory
+  if (
+    n.includes('rodéo') ||
+    n.includes('rodeo') ||
+    n.includes('surf mécanique') ||
+    n.includes('renne mécanique') ||
+    n.includes('faucheuse') ||
+    n.includes('manège') ||
+    n.includes('manege') ||
+    n.includes('canon à mousse') ||
+    n.includes('escape') ||
+    n.includes('alerte à la bombe') ||
+    n.includes('char musical') ||
+    n.includes('parade') ||
+    n.includes('maquillage') ||
+    n.includes('sculptures de ballons') ||
+    n.includes('roue de la chance') ||
+    n.includes('chauffeur') ||
+    cats.includes('ateliers')
+  ) {
+    return 'dedicated';
+  }
+  // Autonomous / self-service
+  if (
+    n.includes('selfie') ||
+    n.includes('cabinephoto') ||
+    n.includes('livre') ||
+    n.includes('bulles') ||
+    n.includes('table') ||
+    n.includes('pouf') ||
+    n.includes('fauteuil') ||
+    n.includes('mobilier') ||
+    n.includes('cornhole') ||
+    n.includes('baby-foot') ||
+    n.includes('arcade') ||
+    n.includes('valise explosive') ||
+    n.includes('sono') ||
+    n.includes('fond vert')
+  ) {
+    return 'autonomous';
+  }
+  // Shared supervision (1 animator can oversee 2-3 grouped animations)
+  return 'shared';
+}
+
+export function estimateStaffing(
+  entries: { supervisionType: SupervisionType; quantity?: number }[],
+  guestCount = 80
+): StaffingEstimate {
+  let dedicatedCount = 0;
+  let sharedCount = 0;
+  let autonomousCount = 0;
+
+  for (const e of entries) {
+    const qty = e.quantity ?? 1;
+    if (e.supervisionType === 'dedicated') dedicatedCount += qty;
+    else if (e.supervisionType === 'shared') sharedCount += qty;
+    else autonomousCount += qty;
+  }
+
+  // Realistic non-mathematical staffing range:
+  // - Dedicated attractions need 1 animator each
+  // - Shared attractions can often be grouped: 1 animator for up to 3 grouped items (min), or 1 per 2 items if spread out / busy crowd (max)
+  // - Autonomous items don't add an animator unless there are ONLY autonomous items in a staffed quote (then 1 coordinator)
+  const sharedMin = sharedCount > 0 ? Math.ceil(sharedCount / 3) : 0;
+  const sharedMax = sharedCount > 0 ? Math.ceil(sharedCount / (guestCount >= 150 ? 1.5 : 2)) : 0;
+
+  let minAnimators = dedicatedCount + sharedMin;
+  let maxAnimators = dedicatedCount + sharedMax;
+
+  if (minAnimators === 0 && autonomousCount > 0) {
+    minAnimators = 1;
+    maxAnimators = 1;
+  }
+  if (maxAnimators < minAnimators) maxAnimators = minAnimators;
+
+  const label =
+    minAnimators === maxAnimators
+      ? `${minAnimators} animateur${minAnimators > 1 ? 's' : ''} estimé${minAnimators > 1 ? 's' : ''}`
+      : `${minAnimators} à ${maxAnimators} animateurs estimés`;
+
+  let explanation =
+    "Il n'existe pas de règle mathématique fixe : un même Maître du Jeu peut gérer 2 à 3 animations regroupées au même endroit, tandis que la disposition des lieux ou une forte affluence peut justifier un renfort.";
+  if (dedicatedCount > 0 && sharedCount > 0) {
+    explanation = `${dedicatedCount} animation${dedicatedCount > 1 ? 's' : ''} requiert un pilotage dédié, tandis que les ${sharedCount} autre${sharedCount > 1 ? 's' : ''} peu${sharedCount > 1 ? 'vent' : 't'} être mutualisée${sharedCount > 1 ? 's' : ''} si elles sont proches. Nous ajustons toujours au plus juste sur devis selon votre site.`;
+  } else if (sharedCount >= 2 && dedicatedCount === 0) {
+    explanation = `Bonne nouvelle : vos ${sharedCount} animations sont mutualisables ! Regroupées sur une même zone, ${minAnimators} seul Maître du Jeu peut souvent les encadrer (jusqu'à ${maxAnimators} si elles sont espacées ou en forte affluence).`;
+  } else if (dedicatedCount === 0 && sharedCount === 0 && autonomousCount > 0) {
+    explanation =
+      "Ces animations fonctionnent en quasi-autonomie : 1 animateur/coordinateur suffit largement (voire une simple livraison + briefing sans animateur pour économiser).";
+  }
+
+  return {
+    minAnimators,
+    maxAnimators,
+    dedicatedCount,
+    sharedCount,
+    autonomousCount,
+    label,
+    explanation,
+  };
+}
+
 function makeTiers(base: number) {
   if (!base || base <= 0) {
     return { location: 0, livraison: 0, animation3h: 0, animation5h: 0 };
@@ -361,6 +531,8 @@ export const PRODUCTS: Product[] = rawProducts
       category: primaryCat,
       categories: p.categories,
       categoryLabel: CATEGORY_LABEL_MAP[primaryCat] ?? 'Animations',
+      animationFamily: inferAnimationFamily(p.categories, p.name),
+      supervisionType: inferSupervisionType(p.categories, p.name),
       priceTTC,
       originalPriceTTC: p.originalPriceTTC ?? undefined,
       promoLabel: p.promoLabel ?? (isPromo ? 'Promo' : undefined),

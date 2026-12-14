@@ -10,9 +10,15 @@ import {
   CheckCircle2,
   Calendar,
   MapPin,
+  UserCheck,
 } from 'lucide-react';
 import { useQuote } from '../context/QuoteContext';
-import { TIER_LABELS, type ServiceTier } from '../data/catalog';
+import {
+  TIER_LABELS,
+  SUPERVISION_LABELS,
+  estimateStaffing,
+  type ServiceTier,
+} from '../data/catalog';
 import { COMPANY_INFO } from '../data/company';
 
 export const QuoteDrawer: React.FC = () => {
@@ -38,6 +44,11 @@ export const QuoteDrawer: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
 
   if (!isCartOpen) return null;
+
+  const staffedItems = items.filter(
+    (i) => i.tier === 'animation3h' || i.tier === 'animation5h'
+  );
+  const staffingSummary = staffedItems.length > 0 ? estimateStaffing(staffedItems) : null;
 
   const buildSummaryText = () => {
     const lines = [
@@ -210,7 +221,12 @@ export const QuoteDrawer: React.FC = () => {
                         <div className="font-display font-bold text-sm text-slate-900 line-clamp-2">
                           {item.name}
                         </div>
-                        <div className="text-[11px] text-slate-500">{item.categoryLabel}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {item.categoryLabel} ·{' '}
+                          <span className="text-cyan-700 font-medium">
+                            {SUPERVISION_LABELS[item.supervisionType].badge}
+                          </span>
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -268,6 +284,28 @@ export const QuoteDrawer: React.FC = () => {
                   </div>
                 );
               })}
+
+              {/* Mutualized Animator Guidance for Staffed Items */}
+              {staffingSummary && (
+                <div className="rounded-2xl bg-cyan-50 border border-cyan-200 p-4 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-900">
+                      <UserCheck className="w-4 h-4 text-cyan-600" />
+                      Encadrement clé en main
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-cyan-700 text-white text-[11px] font-bold">
+                      {staffingSummary.label}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-cyan-950/85 leading-relaxed">
+                    {staffingSummary.explanation}
+                  </p>
+                  <p className="text-[10px] text-cyan-800/80">
+                    Si plusieurs animations sont regroupées au même endroit, nous mutualisons les
+                    animateurs sur le devis officiel pour réduire le coût final.
+                  </p>
+                </div>
+              )}
 
               {/* Quick Quote Submission Form */}
               <form onSubmit={handleSubmit} className="pt-4 border-t border-slate-200 space-y-3">

@@ -18,6 +18,7 @@ import {
   CATEGORIES,
   PRODUCTS,
   TIER_LABELS,
+  SUPERVISION_LABELS,
   type CategoryId,
   type Product,
   type ServiceTier,
@@ -440,6 +441,18 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                       <Sun className="w-3.5 h-3.5" /> Usage
                     </div>
                     <div className="font-bold text-slate-800 mt-0.5">{activeProduct.environment}</div>
+                  </div>
+                </div>
+
+                {/* Supervision Info Pill */}
+                <div
+                  className={`p-3 rounded-xl border text-xs ${SUPERVISION_LABELS[activeProduct.supervisionType].colorClass}`}
+                >
+                  <div className="font-bold">
+                    Encadrement clé en main : {SUPERVISION_LABELS[activeProduct.supervisionType].badge}
+                  </div>
+                  <div className="text-[11px] opacity-90 mt-0.5 leading-relaxed">
+                    {SUPERVISION_LABELS[activeProduct.supervisionType].shortDesc}
                   </div>
                 </div>
               </div>

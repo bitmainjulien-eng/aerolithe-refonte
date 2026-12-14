@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useState } from 'react';
-import type { Product, ServiceTier } from '../data/catalog';
+import type { Product, ServiceTier, SupervisionType } from '../data/catalog';
 
 export interface QuoteItem {
   id: string;
   name: string;
   categoryLabel: string;
+  supervisionType: SupervisionType;
   image: string;
   fallbackImage: string;
   tier: ServiceTier;
@@ -69,6 +70,7 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           id: product.id,
           name: product.name,
           categoryLabel: product.categoryLabel,
+          supervisionType: product.supervisionType,
           image: product.image,
           fallbackImage: product.fallbackImage,
           tier,
@@ -92,6 +94,7 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           id,
           name,
           categoryLabel: 'Formule Clé en Main',
+          supervisionType: 'shared',
           image: 'images/hero-event.jpg',
           fallbackImage: 'images/hero-event.jpg',
           tier: 'livraison',
