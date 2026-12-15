@@ -155,16 +155,19 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory }) => {
               />
             </button>
             <a
+              href="#espace"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm font-extrabold text-cyan-900 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 transition-colors"
+            >
+              <span>Plan 2D &amp; AR 3D</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase">
+                1:1
+              </span>
+            </a>
+            <a
               href="#configurateur"
               className="px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:text-cyan-700 hover:bg-cyan-50/70 transition-colors"
             >
               Configurateur
-            </a>
-            <a
-              href="#espace"
-              className="px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:text-cyan-700 hover:bg-cyan-50/70 transition-colors"
-            >
-              Plan d’Espace 2D
             </a>
             <a
               href="#formules"
@@ -276,6 +279,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory }) => {
         {/* Mobile Drawer */}
         {mobileOpen && (
           <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3 shadow-xl">
+            <a
+              href="#espace"
+              onClick={() => setMobileOpen(false)}
+              className="block px-3 py-2.5 rounded-lg font-extrabold text-cyan-900 bg-amber-100/80"
+            >
+              ★ Plan de Bâtiment 2D &amp; Réalité Augmentée 3D
+            </a>
             <a
               href="#catalogue"
               onClick={() => setMobileOpen(false)}

@@ -1,4 +1,11 @@
 import scrapedData from './scraped_aerolithe.json';
+import {
+  VERIFIED_DIMENSIONS,
+  VERIFIED_CRAFT_SIZES,
+  type VerifiedDimensionSpec,
+} from './verifiedDimensions';
+
+export type { VerifiedDimensionSpec };
 
 export type CategoryId =
   | 'gonflables'
@@ -55,12 +62,10 @@ export interface Product {
   isFeatured: boolean;
   audience: AudienceTag;
   environment: 'Intérieur' | 'Extérieur' | 'Intérieur & Extérieur';
-  dimensionsM: {
-    length: number;
-    width: number;
-    height: number;
-    outlets220V: number;
-  };
+  /** Strictly verified physical dimensions in meters, or null if not verified / not applicable */
+  dimensionsM: VerifiedDimensionSpec | null;
+  /** Optional verified finished craft object size (e.g. "15 cm") for creative workshops */
+  craftSizeLabel?: string;
   shortDesc: string;
   fullDesc: string;
   image: string;
@@ -457,69 +462,6 @@ export function estimateStaffing(
   };
 }
 
-function inferDimensions(
-  family: string,
-  name: string
-): { length: number; width: number; height: number; outlets220V: number } {
-  const n = name.toLowerCase();
-  if (family === 'toboggan' || n.includes('ventre glisse')) {
-    return { length: 10, width: 4.5, height: 5.5, outlets220V: 1 };
-  }
-  if (n.includes('faucheuse')) {
-    return { length: 8, width: 8, height: 2.8, outlets220V: 2 };
-  }
-  if (family === 'mecanique') {
-    return { length: 5.5, width: 5.5, height: 3.0, outlets220V: 2 };
-  }
-  if (family === 'roues') {
-    return { length: 12, width: 8, height: 2.0, outlets220V: 1 };
-  }
-  if (family === 'escape-game') {
-    if (n.includes('valise')) return { length: 2, width: 2, height: 1.5, outlets220V: 0 };
-    return { length: 5, width: 4, height: 2.6, outlets220V: 1 };
-  }
-  if (family === 'minigolf') {
-    return { length: 8, width: 5, height: 2.2, outlets220V: 0 };
-  }
-  if (family === 'laser-game') {
-    return { length: 10, width: 8, height: 2.2, outlets220V: 1 };
-  }
-  if (family === 'chateau-gonflable') {
-    if (n.includes('safari') || n.includes('jungle') || n.includes('pirate')) {
-      return { length: 6, width: 5, height: 4.0, outlets220V: 1 };
-    }
-    return { length: 4.5, width: 4, height: 3.3, outlets220V: 1 };
-  }
-  if (family === 'petite-enfance') {
-    return { length: 4.5, width: 3.5, height: 2.6, outlets220V: 1 };
-  }
-  if (family === 'boule-neige') {
-    return { length: 4.5, width: 4.5, height: 3.6, outlets220V: 1 };
-  }
-  if (family === 'manege') {
-    return { length: 4, width: 4, height: 3.2, outlets220V: 1 };
-  }
-  if (family === 'jeux-bois') {
-    return { length: 5, width: 3, height: 2.0, outlets220V: 0 };
-  }
-  if (family === 'aerospeed') {
-    return { length: 4, width: 3.5, height: 2.5, outlets220V: 1 };
-  }
-  if (family === 'photobooth') {
-    return { length: 2.5, width: 2, height: 2.2, outlets220V: 1 };
-  }
-  if (family === 'mousse') {
-    return { length: 6, width: 6, height: 2.5, outlets220V: 1 };
-  }
-  if (family === 'gourmand' || family === 'peche-canards' || family === 'atelier-creatif') {
-    return { length: 3, width: 2, height: 2.2, outlets220V: 1 };
-  }
-  if (family === 'foot-table' || family === 'billard' || family === 'arcade') {
-    return { length: 2.5, width: 2, height: 2.0, outlets220V: 1 };
-  }
-  return { length: 3, width: 2.5, height: 2.2, outlets220V: 1 };
-}
-
 function makeTiers(base: number) {
   if (!base || base <= 0) {
     return { location: 0, livraison: 0, animation3h: 0, animation5h: 0 };
@@ -613,7 +555,8 @@ export const PRODUCTS: Product[] = rawProducts
       isFeatured: isPromo || isNew2026 || priceTTC >= 300,
       audience: inferAudience(p.categories, p.name),
       environment: inferEnvironment(p.categories, p.name),
-      dimensionsM: inferDimensions(animationFamily, p.name),
+      dimensionsM: VERIFIED_DIMENSIONS[String(p.id)] ?? null,
+      craftSizeLabel: VERIFIED_CRAFT_SIZES[String(p.id)],
       shortDesc: truncateWord(bestShort, 165),
       fullDesc: cleanedFull.length > 20 ? cleanedFull : bestShort,
       image: p.localImage || fallbackImage,

@@ -13,6 +13,10 @@ import {
   PlayCircle,
   ExternalLink,
   ChevronDown,
+  Ruler,
+  Box,
+  LayoutGrid,
+  Zap,
 } from 'lucide-react';
 import {
   CATEGORIES,
@@ -24,12 +28,15 @@ import {
   type ServiceTier,
 } from '../data/catalog';
 import { useQuote } from '../context/QuoteContext';
+import { soundFX } from '../utils/sound';
 
 interface CatalogSectionProps {
   selectedCategory: CategoryId | 'all';
   onSelectCategory: (cat: CategoryId | 'all') => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
+  onOpenAR: (product: Product) => void;
+  onSendTo2DPlan: (product: Product) => void;
 }
 
 export const CatalogSection: React.FC<CatalogSectionProps> = ({
@@ -37,10 +44,13 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   onSelectCategory,
   searchQuery,
   onSearchChange,
+  onOpenAR,
+  onSendTo2DPlan,
 }) => {
   const { addProduct, formatPrice, priceMode } = useQuote();
   const [onlyPromo, setOnlyPromo] = useState(false);
   const [onlyNew2026, setOnlyNew2026] = useState(false);
+  const [onlyVerifiedAR, setOnlyVerifiedAR] = useState(false);
   const [audienceFilter, setAudienceFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'popular' | 'price-asc' | 'price-desc'>('popular');
   const [visibleCount, setVisibleCount] = useState(16);
@@ -55,6 +65,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       }
       if (onlyPromo && !p.isPromo) return false;
       if (onlyNew2026 && !p.isNew2026) return false;
+      if (onlyVerifiedAR && !(p.dimensionsM && p.dimensionsM.plannableInRoom)) return false;
       if (audienceFilter !== 'all' && p.audience !== audienceFilter) return false;
       if (q) {
         const hay = `${p.name} ${p.categoryLabel} ${p.shortDesc} ${p.fullDesc} ${p.categories.join(' ')}`.toLowerCase();
@@ -69,11 +80,12 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       list = [...list].sort((a, b) => (b.priceTTC || 0) - (a.priceTTC || 0));
     }
     return list;
-  }, [selectedCategory, onlyPromo, onlyNew2026, audienceFilter, searchQuery, sortBy]);
+  }, [selectedCategory, onlyPromo, onlyNew2026, onlyVerifiedAR, audienceFilter, searchQuery, sortBy]);
 
   const visibleProducts = filteredProducts.slice(0, visibleCount);
 
   const openModal = (p: Product) => {
+    soundFX.playClick();
     setActiveProduct(p);
     setModalTier('location');
   };
@@ -83,6 +95,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
     onSearchChange('');
     setOnlyPromo(false);
     setOnlyNew2026(false);
+    setOnlyVerifiedAR(false);
     setAudienceFilter('all');
     setSortBy('popular');
     setVisibleCount(16);
@@ -109,11 +122,28 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
             </p>
           </div>
 
-          {/* Quick Promo & 2026 Toggles */}
+          {/* Quick Promo, 2026 & AR 3D Toggles */}
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => {
+                soundFX.playClick();
+                setOnlyVerifiedAR((v) => !v);
+                setVisibleCount(16);
+              }}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                onlyVerifiedAR
+                  ? 'bg-cyan-600 text-white border-cyan-600 shadow-sm'
+                  : 'bg-white text-cyan-800 border-cyan-200 hover:bg-cyan-50'
+              }`}
+            >
+              <Box className="w-3.5 h-3.5" />
+              Compatible Plan 2D &amp; AR 3D
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.playClick();
                 setOnlyPromo((v) => !v);
                 setVisibleCount(16);
               }}
@@ -312,6 +342,20 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                     >
                       {product.name}
                     </h3>
+
+                    {/* Strictly Verified Dimensions Badge (shown ONLY if verified!) */}
+                    {product.dimensionsM ? (
+                      <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                        <Ruler className="w-3 h-3 text-cyan-600 shrink-0" />
+                        <span className="truncate">{product.dimensionsM.label}</span>
+                      </div>
+                    ) : product.craftSizeLabel ? (
+                      <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[11px] font-medium">
+                        <Ruler className="w-3 h-3 shrink-0" />
+                        <span>{product.craftSizeLabel}</span>
+                      </div>
+                    ) : null}
+
                     <p className="mt-1.5 text-xs text-slate-500 line-clamp-2 leading-relaxed">
                       {product.shortDesc}
                     </p>
@@ -341,14 +385,30 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => addProduct(product, 'location')}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-900 hover:bg-cyan-600 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Devis
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {product.dimensionsM?.plannableInRoom && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundFX.playPop();
+                          onOpenAR(product);
+                        }}
+                        title="Voir à taille réelle en 3D & Réalité Augmentée"
+                        className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-400 text-amber-950 text-[11px] font-extrabold transition-colors cursor-pointer"
+                      >
+                        <Box className="w-3.5 h-3.5" />
+                        AR
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => addProduct(product, 'location')}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-900 hover:bg-cyan-600 text-white text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Devis
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}
@@ -455,6 +515,64 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                     {SUPERVISION_LABELS[activeProduct.supervisionType].shortDesc}
                   </div>
                 </div>
+
+                {/* Verified Dimensions & 3D / 2D Triggers (ONLY rendered when verified!) */}
+                {activeProduct.dimensionsM && (
+                  <div className="p-3.5 rounded-2xl bg-slate-950 text-white space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+                        <Ruler className="w-3.5 h-3.5" />
+                        Dimensions vérifiées
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">
+                        {activeProduct.dimensionsM.source}
+                      </span>
+                    </div>
+                    <div className="font-display font-extrabold text-base text-amber-300">
+                      {activeProduct.dimensionsM.label}
+                    </div>
+                    {activeProduct.dimensionsM.spaceNote && (
+                      <div className="text-[11px] text-slate-300">
+                        {activeProduct.dimensionsM.spaceNote}
+                      </div>
+                    )}
+                    {activeProduct.dimensionsM.powerLabel && (
+                      <div className="text-[11px] text-slate-300 flex items-center gap-1">
+                        <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <span>{activeProduct.dimensionsM.powerLabel}</span>
+                      </div>
+                    )}
+
+                    {activeProduct.dimensionsM.plannableInRoom && (
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const prod = activeProduct;
+                            setActiveProduct(null);
+                            onOpenAR(prod);
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer"
+                        >
+                          <Box className="w-3.5 h-3.5" />
+                          Voir en 3D / AR
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const prod = activeProduct;
+                            setActiveProduct(null);
+                            onSendTo2DPlan(prod);
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500 text-cyan-200 hover:text-slate-950 border border-cyan-400/40 text-xs font-bold cursor-pointer transition-colors"
+                        >
+                          <LayoutGrid className="w-3.5 h-3.5" />
+                          Poser sur Plan 2D
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Right Details & Service Tier Picker */}

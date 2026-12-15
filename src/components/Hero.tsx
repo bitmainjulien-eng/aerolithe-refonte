@@ -8,6 +8,8 @@ import {
   Wand2,
   ArrowRight,
   Star,
+  Ruler,
+  Box,
 } from 'lucide-react';
 import type { CategoryId } from '../data/catalog';
 
@@ -15,6 +17,7 @@ interface HeroProps {
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onQuickCategory: (cat: CategoryId) => void;
+  onLaunchAR: () => void;
 }
 
 const FEATURED_UNIVERSES: {
@@ -47,7 +50,12 @@ const FEATURED_UNIVERSES: {
   },
 ];
 
-export const Hero: React.FC<HeroProps> = ({ searchQuery, onSearchChange, onQuickCategory }) => {
+export const Hero: React.FC<HeroProps> = ({
+  searchQuery,
+  onSearchChange,
+  onQuickCategory,
+  onLaunchAR,
+}) => {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' });
@@ -111,20 +119,29 @@ export const Hero: React.FC<HeroProps> = ({ searchQuery, onSearchChange, onQuick
             </button>
           </form>
 
-          {/* Primary Action Buttons */}
+          {/* Primary Action Buttons — Highlighting 2D Building Planner & 1:1 3D AR */}
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <a
+              href="#espace"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-sm transition-all shadow-lg shadow-cyan-500/25"
+            >
+              <Ruler className="w-4 h-4" />
+              Tester la taille dans mon bâtiment (Plan 2D)
+            </a>
+            <button
+              type="button"
+              onClick={onLaunchAR}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm transition-all shadow-lg shadow-amber-500/25 cursor-pointer"
+            >
+              <Box className="w-4 h-4" />
+              Projeter en 3D &amp; Réalité Augmentée (1:1)
+            </button>
+            <a
               href="#configurateur"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition-all shadow-lg shadow-cyan-500/20"
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/20 backdrop-blur-sm transition-all"
             >
               <Wand2 className="w-4 h-4" />
-              Configurer mon événement en 30 sec
-            </a>
-            <a
-              href="#formules"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/20 backdrop-blur-sm transition-all"
-            >
-              Découvrir nos Formules &amp; Parc Éphémère
+              Configurateur 30s
             </a>
           </div>
 
