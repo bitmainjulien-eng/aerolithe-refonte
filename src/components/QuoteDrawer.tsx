@@ -20,6 +20,7 @@ import {
   type ServiceTier,
 } from '../data/catalog';
 import { COMPANY_INFO } from '../data/company';
+import { soundFX } from '../utils/sound';
 
 export const QuoteDrawer: React.FC = () => {
   const {
@@ -81,6 +82,7 @@ export const QuoteDrawer: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    soundFX.playSuccess();
     setSubmitted(true);
     showToast(`Demande de devis prête pour ${COMPANY_INFO.email} !`);
   };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Phone,
   MapPin,
@@ -7,10 +7,13 @@ import {
   Menu,
   X,
   ArrowRight,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { CATEGORIES, type CategoryId } from '../data/catalog';
 import { COMPANY_INFO } from '../data/company';
 import { useQuote } from '../context/QuoteContext';
+import { soundFX } from '../utils/sound';
 
 interface NavbarProps {
   onSelectCategory: (cat: CategoryId | 'all') => void;
@@ -27,8 +30,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory }) => {
   const { totalCount, setIsCartOpen, priceMode, setPriceMode } = useQuote();
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => soundFX.isEnabled());
+
+  useEffect(() => soundFX.subscribe(setSoundOn), []);
 
   const handleCategoryClick = (cat: CategoryId | 'all') => {
+    soundFX.playClick();
     onSelectCategory(cat);
     setMegaOpen(false);
     setMobileOpen(false);
@@ -54,7 +61,22 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory }) => {
             </span>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            {/* Sound Design Toggle */}
+            <button
+              type="button"
+              onClick={() => soundFX.toggle()}
+              title={soundOn ? 'Couper les sons interactifs' : 'Activer le sound design'}
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                soundOn
+                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30 hover:bg-cyan-500/25'
+                  : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
+              }`}
+            >
+              {soundOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{soundOn ? 'Son ON' : 'Son OFF'}</span>
+            </button>
+
             {/* Global HT / TTC Switcher */}
             <div
               className="inline-flex items-center bg-slate-800/90 rounded-full p-0.5 border border-slate-700"
@@ -63,7 +85,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory }) => {
             >
               <button
                 type="button"
-                onClick={() => setPriceMode('TTC')}
+                onClick={() => {
+                  soundFX.playClick();
+                  setPriceMode('TTC');
+                }}
                 className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
                   priceMode === 'TTC'
                     ? 'bg-cyan-500 text-slate-950 shadow-sm'
@@ -74,7 +99,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory }) => {
               </button>
               <button
                 type="button"
-                onClick={() => setPriceMode('HT')}
+                onClick={() => {
+                  soundFX.playClick();
+                  setPriceMode('HT');
+                }}
                 className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
                   priceMode === 'HT'
                     ? 'bg-amber-400 text-slate-950 shadow-sm'
@@ -131,6 +159,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectCategory }) => {
               className="px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:text-cyan-700 hover:bg-cyan-50/70 transition-colors"
             >
               Configurateur
+            </a>
+            <a
+              href="#espace"
+              className="px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:text-cyan-700 hover:bg-cyan-50/70 transition-colors"
+            >
+              Plan d’Espace 2D
             </a>
             <a
               href="#formules"

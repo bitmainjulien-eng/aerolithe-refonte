@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
 import type { Product, ServiceTier, SupervisionType } from '../data/catalog';
+import { soundFX } from '../utils/sound';
 
 export interface QuoteItem {
   id: string;
@@ -79,6 +80,7 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         },
       ];
     });
+    soundFX.playAddCart();
     showToast(`« ${product.name} » ajouté au panier de devis`);
   };
 
@@ -109,10 +111,12 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         },
       ];
     });
+    soundFX.playAddCart();
     showToast(`« ${name} » ajoutée au panier de devis`);
   };
 
   const removeItem = (id: string) => {
+    soundFX.playRemove();
     setItems((prev) => prev.filter((i) => i.id !== id));
   };
 

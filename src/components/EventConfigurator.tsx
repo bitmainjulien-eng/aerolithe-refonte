@@ -22,6 +22,7 @@ import {
   type ServiceTier,
 } from '../data/catalog';
 import { useQuote } from '../context/QuoteContext';
+import { soundFX } from '../utils/sound';
 
 type EventType = 'anniversaire' | 'mariage' | 'noel' | 'kermesse' | 'entreprise' | 'mairie';
 
@@ -150,6 +151,7 @@ export const EventConfigurator: React.FC = () => {
 
   const handleAddAll = () => {
     recommendations.forEach((p) => addProduct(p, mode));
+    soundFX.playSuccess();
     setIsCartOpen(true);
   };
 
@@ -187,6 +189,7 @@ export const EventConfigurator: React.FC = () => {
                       key={ev.id}
                       type="button"
                       onClick={() => {
+                        soundFX.playClick();
                         setEventType(ev.id);
                         setVariantIndex(0);
                       }}
@@ -274,7 +277,10 @@ export const EventConfigurator: React.FC = () => {
               </span>
               <button
                 type="button"
-                onClick={() => setVariantIndex((v) => v + 1)}
+                onClick={() => {
+                  soundFX.playShuffle();
+                  setVariantIndex((v) => v + 1);
+                }}
                 className="text-xs text-cyan-300 hover:text-white inline-flex items-center gap-1.5 font-semibold cursor-pointer"
               >
                 <Shuffle className="w-3.5 h-3.5" /> Autre variante

@@ -5,6 +5,7 @@ import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { CatalogSection } from './components/CatalogSection';
 import { EventConfigurator } from './components/EventConfigurator';
+import { SpacePlanner } from './components/SpacePlanner';
 import { FormulasAndParcSection } from './components/FormulasAndParcSection';
 import { ZonesAndDepots } from './components/ZonesAndDepots';
 import { TeamArtistsCareers } from './components/TeamArtistsCareers';
@@ -43,6 +44,7 @@ const MainApp: React.FC = () => {
           onSearchChange={setSearchQuery}
         />
         <EventConfigurator />
+        <SpacePlanner />
         <FormulasAndParcSection />
         <ZonesAndDepots />
         <TeamArtistsCareers />
